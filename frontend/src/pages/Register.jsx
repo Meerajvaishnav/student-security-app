@@ -10,46 +10,71 @@ export default function Register({ switchToLogin }) {
   });
 
   const [msg, setMsg] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
 
   const submit = async () => {
+    setIsLoading(true);
     try {
       await API.post("/auth/register", form);
-      setMsg("✅ Registration successful");
-      switchToLogin();
+      setMsg("✅ User registered successfully in database");
+      setTimeout(() => {
+        switchToLogin();
+      }, 1500);
     } catch (err) {
-      setMsg("❌ Registration failed");
+      setMsg("❌ Registration failed: " + (err.response?.data?.message || "Unknown error"));
       console.error(err.response?.data || err.message);
+    } finally {
+      setIsLoading(false);
     }
   };
 
   return (
     <div>
-      <h2>🎓 Student Management Sign Up</h2>
+      <h2>NEW USER REGISTRATION</h2>
 
-      <input
-        placeholder="Username"
-        onChange={(e) => setForm({ ...form, username: e.target.value })}
-      />
+      <div className="form-group">
+        <label>CHOOSE USERNAME</label>
+        <input
+          placeholder="Desired system ID..."
+          onChange={(e) => setForm({ ...form, username: e.target.value })}
+        />
+      </div>
 
-      <input
-        placeholder="Email"
-        onChange={(e) => setForm({ ...form, email: e.target.value })}
-      />
+      <div className="form-group">
+        <label>EMAIL ADDRESS</label>
+        <input
+          placeholder="Contact email..."
+          onChange={(e) => setForm({ ...form, email: e.target.value })}
+        />
+      </div>
 
-      <input
-        type="password"
-        placeholder="Password"
-        onChange={(e) => setForm({ ...form, password: e.target.value })}
-      />
+      <div className="form-group">
+        <label>SET PASSWORD</label>
+        <input
+          type="password"
+          placeholder="Secure passphrase..."
+          onChange={(e) => setForm({ ...form, password: e.target.value })}
+        />
+      </div>
 
-      <select onChange={(e) => setForm({ ...form, role: e.target.value })}>
-        <option value="student">Student</option>
-        <option value="teacher">Teacher</option>
-        <option value="admin">Admin</option>
-      </select>
+      <div className="form-group">
+        <label>ACCESS LEVEL</label>
+        <select onChange={(e) => setForm({ ...form, role: e.target.value })}>
+          <option value="student">STUDENT (Read Only)</option>
+          <option value="teacher">TEACHER (Write Access)</option>
+          <option value="admin">ADMIN (Full Control)</option>
+        </select>
+      </div>
 
-      <button className="b1" onClick={submit}>Register</button>
-      <p>{msg}</p>
+      <button className="primary block" onClick={submit} disabled={isLoading}>
+        {isLoading ? "PROCESSING..." : "REGISTER USER"}
+      </button>
+
+      {msg && (
+        <div className={`message ${msg.includes("❌") ? "error" : "success"}`}>
+          {msg}
+        </div>
+      )}
     </div>
   );
 }

@@ -5,15 +5,29 @@ export default function Login({ onLogin }) {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [msg, setMsg] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
 
   const submit = async () => {
+    if (!username || !password) {
+      setMsg("❌ Please enter both username and password");
+      return;
+    }
+
+    setIsLoading(true);
     try {
       const res = await API.post("/auth/login", {
         username,
         password
       });
 
-      const otp = prompt("Enter OTP (check server console)");
+      // TODO: In a real app, use a modal or a better UI for OTP
+      const otp = prompt("AUTHENTICATION REQUIRED: Enter OTP (check server console)");
+
+      if (!otp) {
+        setMsg("❌ Authentication cancelled");
+        setIsLoading(false);
+        return;
+      }
 
       const verify = await API.post("/auth/verify-otp", {
         userId: res.data.userId,
@@ -24,27 +38,44 @@ export default function Login({ onLogin }) {
       onLogin(verify.data.user);
 
     } catch (err) {
-      setMsg("❌ Login failed");
+      setMsg("❌ Access Denied: Invalid credentials");
+      setIsLoading(false);
     }
   };
 
   return (
-    <div>
-      <h2>Login</h2>
+    <div className="login-form">
+      <h2>IDENTITY VERIFICATION</h2>
 
-      <input
-        placeholder="Username"
-        onChange={(e) => setUsername(e.target.value)}
-      />
+      <div className="form-group">
+        <label>USERNAME ID</label>
+        <input
+          placeholder="Enter system ID..."
+          value={username}
+          onChange={(e) => setUsername(e.target.value)}
+        />
+      </div>
 
-      <input
-        type="password"
-        placeholder="Password"
-        onChange={(e) => setPassword(e.target.value)}
-      />
+      <div className="form-group">
+        <label>ACCESS CODE</label>
+        <input
+          type="password"
+          placeholder="Enter password..."
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          onKeyDown={(e) => e.key === 'Enter' && submit()}
+        />
+      </div>
 
-      <button onClick={submit}>Login</button>
-      <p>{msg}</p>
+      <button className="primary block" onClick={submit} disabled={isLoading}>
+        {isLoading ? "AUTHENTICATING..." : "INITIATE SESSION"}
+      </button>
+
+      {msg && (
+        <div className={`message ${msg.includes("❌") ? "error" : "success"}`}>
+          {msg}
+        </div>
+      )}
     </div>
   );
 }
